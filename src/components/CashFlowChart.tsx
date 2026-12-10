@@ -60,13 +60,14 @@ export function CashFlowChart({ data, range, onRangeChange }: CashFlowChartProps
         </div>
 
         {/* Date Range Segmented Control */}
-        <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start shrink-0">
+        <div role="group" aria-label="Select cash flow timeframe" className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start shrink-0">
           {RANGES.map((r) => (
             <button
               key={r}
               type="button"
+              aria-pressed={range === r}
               onClick={() => onRangeChange(r)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
                 range === r
                   ? 'bg-white dark:bg-slate-950 text-slate-950 dark:text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
@@ -81,19 +82,23 @@ export function CashFlowChart({ data, range, onRangeChange }: CashFlowChartProps
       {/* Legend */}
       <div className="flex items-center gap-5 mb-4 text-xs text-slate-600 dark:text-slate-400">
         <span className="inline-flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-xs bg-blue-700 dark:bg-blue-500 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-xs bg-blue-700 dark:bg-blue-500 inline-block" aria-hidden="true" />
           Inflows
         </span>
         <span className="inline-flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 dark:bg-slate-600 inline-block" />
+          <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 dark:bg-slate-600 inline-block" aria-hidden="true" />
           Outflows
         </span>
       </div>
 
       {/* Responsive Bar Grid */}
-      <div className="relative h-56 flex items-end gap-3 sm:gap-5 pt-6 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div
+        role="img"
+        aria-label={`Cash flow bar chart for ${range} timeframe`}
+        className="relative h-56 flex items-end gap-3 sm:gap-5 pt-6 pb-2 border-b border-slate-200 dark:border-slate-800"
+      >
         {/* Horizontal Reference Lines */}
-        <div className="absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between pointer-events-none">
+        <div className="absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between pointer-events-none" aria-hidden="true">
           {[1, 0.5, 0].map((fraction) => (
             <div
               key={fraction}
@@ -114,13 +119,20 @@ export function CashFlowChart({ data, range, onRangeChange }: CashFlowChartProps
           return (
             <div
               key={point.label}
+              tabIndex={0}
+              aria-label={`${point.label}: Inflow $${point.inflow.toFixed(2)}M, Outflow $${point.outflow.toFixed(2)}M`}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className="relative z-10 flex-1 h-full flex flex-col justify-end items-center group"
+              onFocus={() => setHoveredIdx(idx)}
+              onBlur={() => setHoveredIdx(null)}
+              className="relative z-10 flex-1 h-full flex flex-col justify-end items-center group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
             >
-              {/* Hover Tooltip */}
+              {/* Hover / Focus Tooltip */}
               {isHovered && (
-                <div className="absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full bg-slate-950 dark:bg-slate-800 text-white px-2.5 py-1.5 rounded-md text-[11px] font-mono tabular-nums whitespace-nowrap shadow-md pointer-events-none z-20">
+                <div
+                  role="status"
+                  className="absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full bg-slate-950 dark:bg-slate-800 text-white px-2.5 py-1.5 rounded-md text-[11px] font-mono tabular-nums whitespace-nowrap shadow-md pointer-events-none z-20"
+                >
                   <div>In: ${point.inflow.toFixed(2)}M</div>
                   <div className="text-slate-300">Out: ${point.outflow.toFixed(2)}M</div>
                 </div>
@@ -130,12 +142,10 @@ export function CashFlowChart({ data, range, onRangeChange }: CashFlowChartProps
                 <div
                   style={{ height: `${inflowPct}%` }}
                   className="flex-1 bg-blue-700 dark:bg-blue-500 rounded-t-sm transition-opacity duration-150 group-hover:opacity-90"
-                  title={`Inflow: $${point.inflow.toFixed(2)}M`}
                 />
                 <div
                   style={{ height: `${outflowPct}%` }}
                   className="flex-1 bg-slate-300 dark:bg-slate-600 rounded-t-sm transition-opacity duration-150 group-hover:opacity-90"
-                  title={`Outflow: $${point.outflow.toFixed(2)}M`}
                 />
               </div>
             </div>

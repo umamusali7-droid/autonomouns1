@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Menu, Moon, Sun, X } from 'lucide-react';
 import { ASSETS } from '../data/treasuryData';
-import { ResilientImage } from './ResilientImage';
 import { formatCurrency } from '../utils/formatters';
+import { isValidWorkEmail, sanitizePlainText } from '../utils/security';
+import { ResilientImage } from './ResilientImage';
 
 interface LandingPageProps {
   onOpenDashboard: () => void;
@@ -38,12 +39,20 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
   const [activeRail, setActiveRail] = useState<RailPreview>('Fedwire');
   const [billingCadence, setBillingCadence] = useState<'monthly' | 'annual'>('annual');
 
-  // Lead capture form state
   const [workEmail, setWorkEmail] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [selectedPlan, setSelectedPlan] = useState('For Scaling Finance Teams');
   const [formError, setFormError] = useState<string | null>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const handlePlanSelect = (planTitle: string) => {
     setSelectedPlan(planTitle);
@@ -53,15 +62,19 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
 
   const handleLeadSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!companyName.trim()) {
+    const cleanedCompany = sanitizePlainText(companyName, 120);
+    const cleanedEmail = sanitizePlainText(workEmail, 254);
+
+    if (!cleanedCompany) {
       setFormError('Please enter your company or entity name.');
       return;
     }
-    if (!emailPattern.test(workEmail.trim())) {
+    if (!isValidWorkEmail(cleanedEmail)) {
       setFormError('Please enter a valid work email address.');
       return;
     }
+    setCompanyName(cleanedCompany);
+    setWorkEmail(cleanedEmail);
     setFormError(null);
     setFormSubmitted(true);
   };
@@ -113,10 +126,16 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:bg-blue-700 focus:text-white focus:rounded-lg focus:text-sm focus:font-medium"
+      >
+        Skip to main content
+      </a>
+
       {/* Top Bar: Strict 3-zone contract */}
       <header className="sticky top-0 z-40 h-16 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text wordmark */}
           <a
             href="#top"
             className="font-display text-lg font-bold tracking-tight text-slate-950 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
@@ -124,35 +143,33 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
             Meridian Ledger
           </a>
 
-          {/* Zone 2: 4 concise single-line nav links */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
             <a
               href="#capabilities"
-              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1"
             >
               Capabilities
             </a>
             <a
               href="#outcomes"
-              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1"
             >
               Outcomes
             </a>
             <a
               href="#pricing"
-              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1"
             >
               Pricing
             </a>
             <a
               href="#contact"
-              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-slate-950 dark:hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded px-1"
             >
               Contact
             </a>
           </nav>
 
-          {/* Zone 3: 1 primary action (plus mobile menu toggle on small screens) */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -168,14 +185,16 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               aria-expanded={mobileMenuOpen}
               className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 cursor-pointer"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 space-y-2">
+          <nav
+            aria-label="Mobile navigation"
+            className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 space-y-2"
+          >
             <a
               href="#capabilities"
               onClick={() => setMobileMenuOpen(false)}
@@ -213,17 +232,16 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg cursor-pointer"
             >
               Open Dashboard
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
-          </div>
+          </nav>
         )}
       </header>
 
       <main id="top">
         {/* Hero Section */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
+        <section aria-label="Introduction" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch gap-10 lg:gap-12">
-            {/* Hero Copy */}
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>SOC 2 Type II Audited</span>
@@ -248,18 +266,17 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                   className="inline-flex items-center gap-2.5 px-6 py-3 min-h-[44px] text-sm font-semibold text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
                 >
                   Open Live Dashboard
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <a
                   href="#contact"
-                  className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                 >
                   Schedule Discovery Call
                 </a>
               </div>
             </div>
 
-            {/* Hero Visual */}
             <div className="lg:col-span-6">
               <div className="h-72 sm:h-96 lg:h-full w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-900">
                 <ResilientImage
@@ -272,7 +289,6 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
             </div>
           </div>
 
-          {/* 4-Column Full-Width Quantitative Strip */}
           <div className="mt-14 pt-10 border-t border-b border-slate-200 dark:border-slate-800 pb-10 grid grid-cols-2 lg:grid-cols-4 gap-8">
             <div>
               <div className="font-mono tabular-nums text-2xl sm:text-3xl font-semibold text-slate-950 dark:text-white">
@@ -310,18 +326,17 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
         </section>
 
         {/* Capabilities Bento Grid */}
-        <section id="capabilities" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <section id="capabilities" aria-labelledby="capabilities-heading" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="max-w-2xl mb-12">
             <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-2">
               Core Treasury Architecture
             </p>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
+            <h2 id="capabilities-heading" className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
               Built for controllers who reconcile every dollar to the cent.
             </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* 01. Col-Span-2 Interactive Rail Matching Card */}
             <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -334,14 +349,14 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                     </p>
                   </div>
 
-                  {/* Interactive Rail Filter */}
-                  <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start shrink-0">
+                  <div role="group" aria-label="Select payment rail sample" className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-lg self-start shrink-0">
                     {(['Fedwire', 'SEPA', 'ACH'] as RailPreview[]).map((rail) => (
                       <button
                         key={rail}
                         type="button"
+                        aria-pressed={activeRail === rail}
                         onClick={() => setActiveRail(rail)}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
                           activeRail === rail
                             ? 'bg-white dark:bg-slate-950 text-slate-950 dark:text-white shadow-sm'
                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
@@ -353,16 +368,15 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                   </div>
                 </div>
 
-                {/* Live Interactive Rail Table Preview */}
                 <div className="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                        <th className="py-2.5 pr-4 font-medium">Reference</th>
-                        <th className="py-2.5 px-4 font-medium">Entity</th>
-                        <th className="py-2.5 px-4 font-medium">Counterparty</th>
-                        <th className="py-2.5 px-4 font-medium text-right">Amount</th>
-                        <th className="py-2.5 pl-4 font-medium text-right">Match</th>
+                        <th scope="col" className="py-2.5 pr-4 font-medium">Reference</th>
+                        <th scope="col" className="py-2.5 px-4 font-medium">Entity</th>
+                        <th scope="col" className="py-2.5 px-4 font-medium">Counterparty</th>
+                        <th scope="col" className="py-2.5 px-4 font-medium text-right">Amount</th>
+                        <th scope="col" className="py-2.5 pl-4 font-medium text-right">Match</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
@@ -391,7 +405,6 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               </div>
             </div>
 
-            {/* 02. Col-Span-1 Liquidity Sweeps */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
               <div>
                 <h3 className="font-display text-xl font-semibold text-slate-950 dark:text-white">
@@ -409,7 +422,6 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               </div>
             </div>
 
-            {/* 03. Col-Span-1 Dual-Control Approvals */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 flex flex-col justify-between">
               <div>
                 <h3 className="font-display text-xl font-semibold text-slate-950 dark:text-white">
@@ -427,7 +439,6 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               </div>
             </div>
 
-            {/* 04. Col-Span-2 Architectural Visual + Forecasting */}
             <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-7">
                 <h3 className="font-display text-xl font-semibold text-slate-950 dark:text-white">
@@ -439,10 +450,10 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                 <button
                   type="button"
                   onClick={onOpenDashboard}
-                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 cursor-pointer"
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
                 >
                   Inspect interactive forecast in dashboard
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
               <div className="md:col-span-5 h-48 sm:h-56 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
@@ -458,13 +469,13 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
         </section>
 
         {/* Outcomes & Attributable Customer Proof */}
-        <section id="outcomes" className="border-t border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50">
+        <section id="outcomes" aria-labelledby="outcomes-heading" className="border-t border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
             <div className="max-w-2xl mb-12">
               <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-2">
                 Verified Customer Outcomes
               </p>
-              <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
+              <h2 id="outcomes-heading" className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
                 Measurable balance-sheet impact within the first quarter.
               </h2>
             </div>
@@ -526,7 +537,7 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                     Zero Audit Exceptions
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                    Nordic Grid Systems · EU & UK Operations
+                    Nordic Grid Systems · EU &amp; UK Operations
                   </p>
                   <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     &ldquo;Every SEPA batch and SWIFT wire carries dual-control cryptographic sign-off attached directly to the invoice record. External auditors pulled their sample in 20 minutes.&rdquo;
@@ -549,23 +560,23 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
         </section>
 
         {/* Pricing Architecture */}
-        <section id="pricing" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <section id="pricing" aria-labelledby="pricing-heading" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div className="max-w-xl">
               <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-2">
                 Transparent Licensing
               </p>
-              <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
+              <h2 id="pricing-heading" className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance">
                 Predictable pricing aligned to entity complexity.
               </h2>
             </div>
 
-            {/* Segmented Billing Cadence Selector */}
-            <div className="inline-flex items-center p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg self-start shrink-0">
+            <div role="group" aria-label="Select billing cadence" className="inline-flex items-center p-1 bg-slate-200/70 dark:bg-slate-800 rounded-lg self-start shrink-0">
               <button
                 type="button"
+                aria-pressed={billingCadence === 'monthly'}
                 onClick={() => setBillingCadence('monthly')}
-                className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
                   billingCadence === 'monthly'
                     ? 'bg-white dark:bg-slate-950 text-slate-950 dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
@@ -575,8 +586,9 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               </button>
               <button
                 type="button"
+                aria-pressed={billingCadence === 'annual'}
                 onClick={() => setBillingCadence('annual')}
-                className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
                   billingCadence === 'annual'
                     ? 'bg-white dark:bg-slate-950 text-slate-950 dark:text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white'
@@ -637,7 +649,7 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                   <button
                     type="button"
                     onClick={() => handlePlanSelect(tier.name)}
-                    className={`mt-8 w-full py-2.5 px-4 min-h-[44px] text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`mt-8 w-full py-2.5 px-4 min-h-[44px] text-sm font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 ${
                       tier.featured
                         ? 'bg-blue-700 hover:bg-blue-800 text-white dark:bg-blue-600 dark:hover:bg-blue-500'
                         : 'bg-slate-100 hover:bg-slate-200 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white'
@@ -652,14 +664,14 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
         </section>
 
         {/* Lead Capture & Discovery Call */}
-        <section id="contact" className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50">
+        <section id="contact" aria-labelledby="contact-heading" className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
               <div className="lg:col-span-5">
                 <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-2">
-                  Onboarding & Sandbox
+                  Onboarding &amp; Sandbox
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance mb-4">
+                <h2 id="contact-heading" className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 dark:text-white text-balance mb-4">
                   Schedule a technical treasury walkthrough.
                 </h2>
                 <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
@@ -668,16 +680,16 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                 <button
                   type="button"
                   onClick={onOpenDashboard}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
                 >
                   Open Live Interactive Dashboard
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
               <div className="lg:col-span-7">
                 {formSubmitted ? (
-                  <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8">
+                  <div role="status" className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8">
                     <h3 className="font-display text-xl font-semibold text-slate-950 dark:text-white mb-2">
                       Discovery walkthrough confirmed
                     </h3>
@@ -719,8 +731,11 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                         <input
                           id="company-name"
                           type="text"
+                          maxLength={120}
                           value={companyName}
                           onChange={(e) => setCompanyName(e.target.value)}
+                          aria-invalid={Boolean(formError && !companyName.trim())}
+                          aria-describedby={formError ? 'lead-form-error' : undefined}
                           placeholder="Northstar Freight Inc."
                           className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
                         />
@@ -732,8 +747,11 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                         <input
                           id="work-email"
                           type="email"
+                          maxLength={254}
                           value={workEmail}
                           onChange={(e) => setWorkEmail(e.target.value)}
+                          aria-invalid={Boolean(formError && !isValidWorkEmail(workEmail))}
+                          aria-describedby={formError ? 'lead-form-error' : undefined}
                           placeholder="treasury@company.com"
                           className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-700"
                         />
@@ -757,7 +775,7 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                     </div>
 
                     {formError && (
-                      <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                      <p id="lead-form-error" role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                         {formError}
                       </p>
                     )}
@@ -768,7 +786,7 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
                       </span>
                       <button
                         type="submit"
-                        className="px-6 py-2.5 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="px-6 py-2.5 min-h-[44px] text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                       >
                         Schedule Discovery Call
                       </button>
@@ -781,7 +799,6 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
         </section>
       </main>
 
-      {/* Quiet Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
@@ -806,9 +823,9 @@ export function LandingPage({ onOpenDashboard, isDark, onToggleTheme }: LandingP
               type="button"
               onClick={onToggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-700 dark:text-slate-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
             >
-              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              {isDark ? <Sun className="w-3.5 h-3.5" aria-hidden="true" /> : <Moon className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{isDark ? 'Light' : 'Dark'}</span>
             </button>
           </div>

@@ -45,7 +45,7 @@ export default defineConfig(() => {
     },
     preview: {
       host: '0.0.0.0',
-      allowedHosts: true as const,
+      allowedHosts: ['.onrender.com', '.run.app', 'localhost', '127.0.0.1'],
     },
   };
 });

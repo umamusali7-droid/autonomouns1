@@ -1,6 +1,8 @@
-import { CheckCircle2, Clock, AlertTriangle, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
 import type { LedgerTransaction } from '../types';
 import { formatCurrency } from '../utils/formatters';
+import { StatusBadge } from './dashboard/StatusBadge';
 
 interface TransactionDrawerProps {
   transaction: LedgerTransaction | null;
@@ -13,6 +15,15 @@ export function TransactionDrawer({
   onClose,
   onToggleReconciled,
 }: TransactionDrawerProps) {
+  useEffect(() => {
+    if (!transaction) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [transaction, onClose]);
+
   if (!transaction) return null;
 
   return (
@@ -21,6 +32,9 @@ export function TransactionDrawer({
       role="dialog"
       aria-modal="true"
       aria-labelledby="drawer-tx-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 h-full flex flex-col justify-between overflow-y-auto">
         <div>
@@ -37,9 +51,9 @@ export function TransactionDrawer({
               type="button"
               onClick={onClose}
               aria-label="Close transaction details"
-              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -63,17 +77,8 @@ export function TransactionDrawer({
             <dl className="divide-y divide-slate-200 dark:divide-slate-800 border-t border-b border-slate-200 dark:border-slate-800 text-sm">
               <div className="py-3 flex justify-between gap-4">
                 <dt className="text-slate-500 dark:text-slate-400">Status</dt>
-                <dd className="inline-flex items-center gap-1.5 font-medium text-slate-900 dark:text-slate-100">
-                  {transaction.status === 'Settled' && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  )}
-                  {transaction.status === 'Pending' && (
-                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  )}
-                  {transaction.status === 'Flagged' && (
-                    <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
-                  )}
-                  <span>{transaction.status}</span>
+                <dd>
+                  <StatusBadge status={transaction.status} />
                 </dd>
               </div>
               <div className="py-3 flex justify-between gap-4">
@@ -119,14 +124,14 @@ export function TransactionDrawer({
           <button
             type="button"
             onClick={() => onToggleReconciled(transaction.id)}
-            className="flex-1 py-2.5 px-4 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors cursor-pointer"
+            className="flex-1 py-2.5 px-4 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
           >
             {transaction.reconciled ? 'Mark as Unreconciled' : 'Mark as Reconciled'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+            className="py-2.5 px-4 text-sm font-medium text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
           >
             Close
           </button>
