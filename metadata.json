@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Ledger",
+  "description": "Institutional treasury and cash-flow operations platform with responsive marketing landing page and full multi-entity workspace dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
